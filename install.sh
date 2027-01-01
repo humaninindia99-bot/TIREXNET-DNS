@@ -42,8 +42,9 @@ rollback() {
 trap rollback ERR
 
 # ---------- فقط دو سؤال ----------
-DOMAIN="${TIREXNET_DOMAIN:-}"
+DOMAIN="${TIREXNET_DOMAIN:-}"; tries=0
 while :; do
+  tries=$((tries+1)); [ "$tries" -le 5 ] || die "دامنه درست وارد نشد."
   if [ -z "$DOMAIN" ]; then
     [ -r "$TTY" ] || die "این دستور را مستقیم در ترمینال سرور اجرا کن تا دامنه و رمز را بپرسد."
     printf '\nمرحله ۱ از ۲ — دامنه NS تونل را وارد کن (مثلاً t.example.com): ' >"$TTY"
@@ -54,8 +55,9 @@ while :; do
   say "دامنه درست نیست؛ دوباره وارد کن."; DOMAIN=""
 done
 
-ADMIN_PW="${TIREXNET_ADMIN_PASSWORD:-}"
+ADMIN_PW="${TIREXNET_ADMIN_PASSWORD:-}"; tries=0
 while [ -z "$ADMIN_PW" ]; do
+  tries=$((tries+1)); [ "$tries" -le 5 ] || die "رمز وارد نشد."
   [ -r "$TTY" ] || die "این دستور را مستقیم در ترمینال سرور اجرا کن تا دامنه و رمز را بپرسد."
   printf 'مرحله ۲ از ۲ — رمز ورود پنل را وارد کن: ' >"$TTY"
   IFS= read -r -s ADMIN_PW <"$TTY" || die "رمز خوانده نشد."
