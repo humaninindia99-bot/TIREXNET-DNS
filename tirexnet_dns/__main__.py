@@ -8,7 +8,8 @@ def main():
  s=sub.add_parser('server'); s.add_argument('--domain',required=True); s.add_argument('--db',default='/opt/tirexnet-dns/db.sqlite')
  s.add_argument('--port',type=int,default=53); s.add_argument('--panel-port',type=int,default=2087)
  s.add_argument('--admin-password',default=os.environ.get('TIREXNET_ADMIN_PASSWORD','admin'))
- c=sub.add_parser('client'); c.add_argument('config'); c.add_argument('--socks',type=int,default=1080)
+ c=sub.add_parser('client'); c.add_argument('config',nargs='?',default=''); c.add_argument('--socks',type=int,default=1080)
+ st=sub.add_parser('selftest')
  u=sub.add_parser('user'); u.add_argument('action',choices=['add','list']); u.add_argument('name',nargs='?')
  u.add_argument('--gb',type=float,default=50); u.add_argument('--days',type=int,default=30)
  u.add_argument('--db',default='/opt/tirexnet-dns/db.sqlite'); u.add_argument('--domain',default='')
@@ -16,8 +17,14 @@ def main():
  a=ap.parse_args()
  if a.cmd=='scan':
   for r in scan_resolvers(a.domain): print(r)
+ elif a.cmd=='selftest':
+  from .selftest import run_selftest; run_selftest(); print('SELFTEST OK')
  elif a.cmd=='client':
-  cfg=parse_uri(a.config); cl=Client(cfg); print('connected',cl.connect()); cl.socks5(port=a.socks)
+  # config may be a file path or $TIREXNET_CONFIG so the token never
+  # has to appear in argv / shell history
+  raw=a.config or os.environ.get('TIREXNET_CONFIG','')
+  if raw and os.path.exists(raw): raw=open(raw).read().strip()
+  cfg=parse_uri(raw); cl=Client(cfg); print('connected',cl.connect()); print(cl.status()); cl.socks5(port=a.socks)
  elif a.cmd=='user':
   db=DB(a.db)
   if a.domain: db.set('domain',a.domain)
@@ -37,7 +44,7 @@ def main():
    srv=Server(a.domain,db); db.set('server_priv',base64.b64encode(srv.priv).decode())
   print('TIREXNET DNS domain',a.domain,'pubkey',base64.urlsafe_b64encode(srv.pub).decode().rstrip('='))
   print('Panel http://0.0.0.0:%d  DNS udp/tcp %d'%(a.panel_port,a.port))
-  threading.Thread(target=serve_panel,args=(db,srv.pub,'0.0.0.0',a.panel_port,a.admin_password),daemon=True).start()
+  threading.Thread(target=serve_panel,args=(db,srv.pub,'0.0.0.0',a.panel_port,a.admin_password,srv),daemon=True).start()
   srv.serve(port=a.port)
   threading.Event().wait()
 if __name__=='__main__': main()

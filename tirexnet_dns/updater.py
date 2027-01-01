@@ -11,7 +11,7 @@
 """
 import json, os, shutil, subprocess, sys, tarfile, threading, time, urllib.request
 
-VERSION = "1.1.0"
+VERSION = "1.3.1"
 REPO = "humaninindia99-bot/TIREXNET-DNS"
 BRANCH = "main"
 APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -73,7 +73,7 @@ def apply_update(db_path=None):
             tmp = "/tmp/tirexnet-dns-update.tar.gz"
             urllib.request.urlretrieve(url, tmp)
             with tarfile.open(tmp) as tf:
-                tf.extractall("/tmp/tirexnet-dns-update")
+                tf.extractall("/tmp/tirexnet-dns-update", filter="data")
             src = f"/tmp/tirexnet-dns-update/TIREXNET-DNS-{BRANCH}"
             for name in os.listdir(src):
                 if name in (".git", "screenshots"):
